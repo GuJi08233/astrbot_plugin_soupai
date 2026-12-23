@@ -558,7 +558,7 @@ class SoupaiWebApi:
             ),
             "",
         )
-        provider = self.plugin._resolve_provider(provider_id)
+        provider = await self.plugin._resolve_provider(provider_id)
         if provider is None or not callable(getattr(provider, "text_chat", None)):
             return error_response("请先配置可用的题库标注或验证模型")
         entries = [

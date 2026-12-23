@@ -59,7 +59,7 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
             data_path=self.data_path,
             config={"dedup_semantic_enabled": False},
             _storage_of=Mock(side_effect=self.storages.get),
-            _resolve_provider=Mock(return_value=self.llm),
+            _resolve_provider=AsyncMock(return_value=self.llm),
             context=SimpleNamespace(
                 get_provider_by_id=Mock(side_effect=self.providers.get)
             ),
@@ -198,7 +198,7 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cached, self.annotation)
         self.assertEqual(self.storages["network"].stories, original)
         self.llm.text_chat.assert_awaited_once()
-        self.plugin._resolve_provider.assert_called_once_with("", "test-session")
+        self.plugin._resolve_provider.assert_awaited_once_with("", "test-session")
         sidecar = json.loads((self.data_path / "story_catalog.json").read_text("utf-8"))
         self.assertEqual(sidecar["version"], 1)
         self.assertEqual(set(sidecar["annotations"]), {"network:existing"})
@@ -293,7 +293,7 @@ class CatalogTests(unittest.IsolatedAsyncioTestCase):
                     "network", story["id"], force=True, umo="session"
                 )
 
-                self.plugin._resolve_provider.assert_called_once_with(
+                self.plugin._resolve_provider.assert_awaited_once_with(
                     expected, "session"
                 )
 

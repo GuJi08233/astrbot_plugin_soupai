@@ -471,7 +471,7 @@ class StoryCatalog:
                 if configured.strip():
                     provider_id = configured.strip()
                     break
-            provider = self.plugin._resolve_provider(provider_id, umo)
+            provider = await self.plugin._resolve_provider(provider_id, umo)
             if provider is None or not callable(getattr(provider, "text_chat", None)):
                 raise ValueError("No compatible annotation LLM provider is available")
             response = await asyncio.wait_for(

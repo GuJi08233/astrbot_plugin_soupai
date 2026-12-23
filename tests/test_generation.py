@@ -55,7 +55,7 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
                 )
             )
         )
-        self.plugin._resolve_provider = Mock(return_value=self.provider)
+        self.plugin._resolve_provider = AsyncMock(return_value=self.provider)
 
     async def test_both_writable_banks_use_the_same_check_before_saving(self):
         for source, storage in self.storages.items():
@@ -274,7 +274,7 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(saved["puzzle"], "医生熄灭了走廊的灯。")
         self.assertEqual(len(self.local.stories), 1)
-        self.plugin._resolve_provider.assert_called_once_with(
+        self.plugin._resolve_provider.assert_awaited_once_with(
             "generator", "generation-session"
         )
         prompt = self.provider.text_chat.await_args.kwargs["prompt"]

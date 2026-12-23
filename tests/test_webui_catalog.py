@@ -76,7 +76,7 @@ class CatalogApiTests(unittest.IsolatedAsyncioTestCase):
             online_story_storage=self.storage,
             local_story_storage=self.storage,
             custom_story_storage=self.storage,
-            _resolve_provider=Mock(return_value=SimpleNamespace(text_chat=AsyncMock())),
+            _resolve_provider=AsyncMock(return_value=SimpleNamespace(text_chat=AsyncMock())),
             _story_write_lock=asyncio.Lock(),
             save_story_checked=AsyncMock(
                 return_value={"id": "saved", "check": {"warnings": []}}
@@ -97,7 +97,7 @@ class CatalogApiTests(unittest.IsolatedAsyncioTestCase):
         result = await self.api.annotation_preview()
         self.assertEqual(result["data"], {"total": 2, "ready": 1, "pending": 1})
         self.catalog.annotate.assert_not_awaited()
-        self.plugin._resolve_provider.assert_not_called()
+        self.plugin._resolve_provider.assert_not_awaited()
         self.assertIsNone(self.api.annotation_task)
 
     async def test_invalid_confidence_threshold_never_reaches_config_storage(self):
@@ -294,7 +294,7 @@ class CatalogApiTests(unittest.IsolatedAsyncioTestCase):
         )
         result = await self.api.annotation_start()
         self.assertEqual(result["status"], "error")
-        self.plugin._resolve_provider.assert_called_once_with("strong")
+        self.plugin._resolve_provider.assert_awaited_once_with("strong")
         self.assertIsNone(self.api.annotation_task)
 
     async def test_cancelling_old_task_does_not_cancel_a_new_jobs_state(self):

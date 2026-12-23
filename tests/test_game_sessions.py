@@ -5,6 +5,8 @@ import importlib.machinery
 import importlib.util
 import sys
 import unittest
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
@@ -40,14 +42,28 @@ class GameSessionTests(unittest.IsolatedAsyncioTestCase):
             "astrbot.core.message",
             "astrbot.core.message.components",
             "astrbot.core.platform",
+            "astrbot.core.utils",
+            "astrbot.core.utils.plugin_scope",
         ):
             modules[name] = ModuleType(name)
             modules[name].__path__ = []
             if "." in name:
                 parent, attribute = name.rsplit(".", 1)
                 setattr(modules[parent], attribute, modules[name])
+        current_plugin_id = ContextVar("current_plugin_id", default=None)
+
+        @contextmanager
+        def plugin_scope(plugin_id):
+            token = current_plugin_id.set(plugin_id)
+            try:
+                yield
+            finally:
+                current_plugin_id.reset(token)
+
         modules["astrbot.core.message.components"].BaseMessageComponent = object
         modules["astrbot.core.platform"].AstrMessageEvent = object
+        modules["astrbot.core.utils.plugin_scope"].current_plugin_id = current_plugin_id
+        modules["astrbot.core.utils.plugin_scope"].plugin_scope = plugin_scope
         with patch.dict(sys.modules, modules):
             spec.loader.exec_module(cls.runtime)
         cls.module.session_waiter = cls.runtime.session_waiter

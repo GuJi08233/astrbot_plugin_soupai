@@ -1538,7 +1538,7 @@ class SoupaiPlugin(Star):
         logger.info(f"Jev verdict: {choice}, confidence: {confidence:.2f}")
         return result
 
-    def _resolve_provider(self, provider_id: str, umo: str | None = None):
+    async def _resolve_provider(self, provider_id: str, umo: str | None = None):
         """解析要使用的 LLM 提供商，未找到时返回 None 并记录日志。
 
         Args:
@@ -1551,7 +1551,13 @@ class SoupaiPlugin(Star):
                 logger.error(f"未找到指定的 LLM 提供商: {provider_id}")
             return provider
 
-        provider = self.context.get_using_provider(umo=umo)
+        get_using_provider_async = getattr(
+            self.context, "get_using_provider_async", None
+        )
+        if callable(get_using_provider_async):
+            provider = await get_using_provider_async(umo=umo)
+        else:
+            provider = self.context.get_using_provider(umo=umo)
         if provider is None:
             logger.error("未配置 LLM 服务商")
         return provider
@@ -1579,7 +1585,7 @@ class SoupaiPlugin(Star):
             ValueError: Model selection, generation, or output parsing failed.
         """
 
-        provider = self._resolve_provider(self.generate_llm_provider_id, umo)
+        provider = await self._resolve_provider(self.generate_llm_provider_id, umo)
         if provider is None:
             raise ValueError("未配置可用的生成模型，无法生成题目")
 
@@ -1967,7 +1973,7 @@ class SoupaiPlugin(Star):
             VerificationResult: 验证结果
         """
         provider_id = self.verify_llm_provider_id or self.judge_llm_provider_id
-        provider = self._resolve_provider(provider_id, umo)
+        provider = await self._resolve_provider(provider_id, umo)
         if provider is None:
             if provider_id:
                 return VerificationResult("验证失败", "未配置验证 LLM，无法验证")
@@ -2347,7 +2353,7 @@ class SoupaiPlugin(Star):
         }
 
         try:
-            provider = self._resolve_provider(self.judge_llm_provider_id, umo)
+            provider = await self._resolve_provider(self.judge_llm_provider_id, umo)
         except Exception as exc:
             logger.warning(f"Could not resolve question judge: {exc}")
             return "判定服务暂时不可用，请稍后重试。", unavailable
@@ -2497,7 +2503,7 @@ class SoupaiPlugin(Star):
     ) -> str:
         """根据本局已记录的问答与提示生成新的方向性提示"""
         provider_id = self.hint_llm_provider_id or self.judge_llm_provider_id
-        provider = self._resolve_provider(provider_id, umo)
+        provider = await self._resolve_provider(provider_id, umo)
         if provider is None:
             if provider_id:
                 return "（未配置提示 LLM，无法提供提示）"
